@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>개인 도장 제작기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@800&display=swap');
+        
+        body {
+            font-family: 'Pretendard', sans-serif;
+        }
+        
+        .stamp-font {
+            font-family: 'Nanum Myeongjo', serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md flex flex-col items-center">
+        <h1 class="text-2xl font-bold mb-6 text-gray-800">개인 도장 제작기</h1>
+
+        <!-- 입력 영역 -->
+        <div class="w-full mb-6">
+            <label for="nameInput" class="block text-sm font-medium text-gray-700 mb-2">이름을 입력하세요</label>
+            <input type="text" id="nameInput" placeholder="예: 홍길동" maxlength="5"
+                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all text-center text-lg stamp-font">
+        </div>
+
+        <!-- 설정 영역 -->
+        <div class="w-full mb-6 bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-4">
+            <div>
+                <div class="flex justify-between mb-1">
+                    <label for="stampSizeInput" class="text-sm font-medium text-gray-700">도장 테두리 크기</label>
+                    <span id="stampSizeValue" class="text-xs text-gray-500">100%</span>
+                </div>
+                <input type="range" id="stampSizeInput" min="0.5" max="1.5" step="0.05" value="1" class="w-full accent-red-500">
+            </div>
+            <div>
+                <div class="flex justify-between mb-1">
+                    <label for="fontSizeInput" class="text-sm font-medium text-gray-700">글자 크기</label>
+                    <span id="fontSizeValue" class="text-xs text-gray-500">100%</span>
+                </div>
+                <input type="range" id="fontSizeInput" min="0.5" max="2.0" step="0.05" value="1" class="w-full accent-red-500">
+            </div>
+            <div>
+                <div class="flex justify-between mb-1">
+                    <label for="thicknessInput" class="text-sm font-medium text-gray-700">테두리 두께</label>
+                    <span id="thicknessValue" class="text-xs text-gray-500">8px</span>
+                </div>
+                <input type="range" id="thicknessInput" min="2" max="20" step="1" value="8" class="w-full accent-red-500">
+            </div>
+            <div>
+                <div class="flex justify-between mb-1">
+                    <label for="spacingInput" class="text-sm font-medium text-gray-700">자간</label>
+                    <span id="spacingValue" class="text-xs text-gray-500">15</span>
+                </div>
+                <input type="range" id="spacingInput" min="-10" max="40" step="1" value="15" class="w-full accent-red-500">
+            </div>
+        </div>
+
+        <!-- 캔버스 (도장 미리보기) -->
+        <div class="mb-8 border-2 border-dashed border-gray-200 p-4 rounded-xl bg-gray-50 flex justify-center w-full overflow-hidden">
+            <!-- 투명 배경을 유지하기 위해 캔버스 사용 -->
+            <canvas id="stampCanvas" width="240" height="360" class="max-w-full h-auto drop-shadow-md"></canvas>
+        </div>
+
+        <!-- 버튼 영역 -->
+        <div class="grid grid-cols-2 gap-4 w-full">
+            <button id="clearBtn" 
+                class="py-3 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg transition-colors flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                지우기
+            </button>
+            <button id="downloadBtn" 
+                class="py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-red-200 flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                다운로드
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('stampCanvas');
+            const ctx = canvas.getContext('2d');
+            const nameInput = document.getElementById('nameInput');
+            const clearBtn = document.getElementById('clearBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            // 설정 요소
+            const stampSizeInput = document.getElementById('stampSizeInput');
+            const fontSizeInput = document.getElementById('fontSizeInput');
+            const thicknessInput = document.getElementById('thicknessInput');
+            const spacingInput = document.getElementById('spacingInput');
+            const stampSizeValue = document.getElementById('stampSizeValue');
+            const fontSizeValue = document.getElementById('fontSizeValue');
+            const thicknessValue = document.getElementById('thicknessValue');
+            const spacingValue = document.getElementById('spacingValue');
+
+            // 초기 빈 캔버스 상태 렌더링
+            drawStamp('');
+
+            // 입력 및 설정 이벤트 통합
+            const updateStamp = () => drawStamp(nameInput.value);
+
+            nameInput.addEventListener('input', updateStamp);
+            
+            stampSizeInput.addEventListener('input', (e) => {
+                stampSizeValue.textContent = `${Math.round(e.target.value * 100)}%`;
+                updateStamp();
+            });
+
+            fontSizeInput.addEventListener('input', (e) => {
+                fontSizeValue.textContent = `${Math.round(e.target.value * 100)}%`;
+                updateStamp();
+            });
+            
+            thicknessInput.addEventListener('input', (e) => {
+                thicknessValue.textContent = `${e.target.value}px`;
+                updateStamp();
+            });
+            
+            spacingInput.addEventListener('input', (e) => {
+                spacingValue.textContent = e.target.value;
+                updateStamp();
+            });
+
+            // 지우기 버튼 이벤트
+            clearBtn.addEventListener('click', () => {
+                nameInput.value = '';
+                drawStamp('');
+                nameInput.focus();
+            });
+
+            // 다운로드 버튼 이벤트
+            downloadBtn.addEventListener('click', () => {
+                if (!nameInput.value.trim()) {
+                    alert('이름을 먼저 입력해주세요.');
+                    return;
+                }
+                
+                // 캔버스 이미지를 PNG 데이터 URL로 변환 (투명 배경 유지)
+                const dataURL = canvas.toDataURL('image/png');
+                
+                // 가상의 a 태그를 생성하여 다운로드 트리거
+                const link = document.createElement('a');
+                link.download = `${nameInput.value}_도장.png`;
+                link.href = dataURL;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+
+            // 도장 그리기 함수
+            function drawStamp(text) {
+                // 캔버스 초기화
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const stampColor = '#dc2626'; // 도장 인주 색상 (빨간색)
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                
+                // 설정 값 가져오기
+                const stampScale = parseFloat(stampSizeInput.value);
+                const fontScale = parseFloat(fontSizeInput.value);
+                const thickness = parseFloat(thicknessInput.value);
+                const manualSpacing = parseFloat(spacingInput.value);
+
+                const radiusX = 80 * stampScale;  // 타원 가로 반지름
+                const radiusY = 130 * stampScale; // 타원 세로 반지름
+
+                // 1. 타원형 테두리 그리기
+                ctx.beginPath();
+                ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
+                ctx.strokeStyle = stampColor;
+                ctx.lineWidth = thickness;
+                ctx.stroke();
+
+                // 2. 텍스트가 없으면 여기서 종료 (빈 테두리만 표시)
+                if (!text.trim()) return;
+
+                // 3. 세로 텍스트 그리기
+                ctx.fillStyle = stampColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // 글자 수에 따라 기본 폰트 크기 조절
+                const charCount = text.length;
+                let baseFontSize = 50;
+
+                if (charCount > 3) baseFontSize = 40;
+                if (charCount > 4) baseFontSize = 30;
+
+                // 사용자가 설정한 크기를 폰트와 자간에 반영
+                const fontSize = baseFontSize * fontScale;
+                const lineSpacing = manualSpacing;
+
+                ctx.font = `800 ${fontSize}px "Nanum Myeongjo", serif`;
+
+                const totalHeight = (charCount * fontSize) + ((charCount - 1) * lineSpacing);
+                let startY = centerY - (totalHeight / 2) + (fontSize / 2);
+
+                // 글자를 하나씩 세로로 출력
+                for (let i = 0; i < charCount; i++) {
+                    ctx.fillText(text[i], centerX, startY + (i * (fontSize + lineSpacing)));
+                }
+            }
+        });
+    </script>
+</body>
+</html>
